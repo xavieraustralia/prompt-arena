@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Arena</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3b33;--panel:#154a40;--line:#2a6a5c;--ink:#f4f1e8;--mute:#b9d3c9;--acc:#ff5a36;--gold:#f2b705}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:900;cursor:pointer;background:var(--ink);color:#10221f}
+button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:20px 16px 8px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,52px);color:var(--ink)}
+header h1 span{color:var(--acc)}
+header p{margin:0;color:var(--mute);max-width:56ch}
+</style>
+<header>
+  <h1>Prompt <span>Arena</span></h1>
+  <p>Describe a cat, its weapon and its strategy in plain English. Qwen writes its brain, Daytona runs it, and the last cat standing wins.</p>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#2b1d14;border-radius:18px;padding:10px;box-shadow:0 10px 0 #0a2722}
+canvas{display:block;width:100%;aspect-ratio:900/560;border-radius:10px;background:#e3bf80}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 2px 2px}
+.bar .info{margin-left:auto;font-weight:900;color:#f3d9b0;font-variant-numeric:tabular-nums}
+#startBtn{background:var(--acc);color:#fff}
+#startBtn:disabled{opacity:.6;cursor:wait}
+.ghost{background:transparent;color:#f3d9b0;border:2px solid #6b4a33}
+.ghost[aria-pressed=true]{background:#f3d9b0;color:#2b1d14}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 2px 0}
+.pill{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;background:#154a40;color:var(--mute)}
+.pill.on{background:#2e9e4f;color:#fff}
+</style>
+<main>
+<div>
+  <div class="stage">
+    <canvas id="arena" width="1800" height="1120" aria-label="Battle arena"></canvas>
+    <div class="bar">
+      <button id="startBtn">Start round</button>
+      <button id="voiceBtn" class="ghost" aria-pressed="false">Voice: off</button>
+      <button id="joinBtn" class="ghost">Join on your phone</button>
+      <span class="info" id="info">Loading…</span>
+    </div>
+  </div>
+  <div class="pills" id="pills"></div>
+</div>
+
+<style>
+aside{display:grid;gap:16px}
+.card{background:var(--panel);border-radius:16px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+label{display:block;font-weight:700;font-size:14px;margin:8px 0 4px;color:var(--mute)}
+input,textarea{width:100%;font-size:16px;border-radius:10px;border:2px solid var(--line);background:#0f3b33;color:var(--ink);padding:10px}
+textarea{min-height:84px;resize:vertical}
+.tip{font-size:13px;color:var(--mute);margin:6px 0 0}
+#addBtn{width:100%;margin-top:10px;background:var(--gold);color:#2b1d14}
+#addBtn:disabled{opacity:.7;cursor:wait}
+#addMsg{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:1.2em}
+#roster{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#roster li{background:#0f3b33;border-radius:12px;padding:10px}
+.rtop{display:flex;align-items:center;gap:8px}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid #10221f}
+.rname{font-weight:900;flex:1;overflow-wrap:anywhere}
+.wins{font-size:13px;color:var(--gold);font-weight:900;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:13px;background:var(--panel);border-radius:99px;padding:2px 8px;color:var(--mute)}
+.chip.cat{background:var(--gold);color:#2b1d14;font-weight:900}
+.chip.bad{background:#5a1f17;color:#ffc4b5}
+.chip.ok{background:#1d5a3a;color:#bff0cf}
+.ract{display:flex;gap:6px;margin-top:6px}
+.ract button{min-height:32px;font-size:13px;padding:0 10px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+pre{background:#0a2722;color:#cfe8df;border-radius:8px;padding:10px;font-size:12px;overflow:auto;max-height:280px;margin:8px 0 0}
+#feed{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:320px;overflow-y:auto}
+#feed li{font-size:15px;line-height:1.4}
+.who{font-weight:900;margin-right:6px}
+.hype{color:var(--acc)}.analyst{color:#7fd3c0}.ref{color:var(--gold)}.crew{color:#c9b6ff}
+.src{font-size:12px;color:var(--mute);margin-left:4px}
+</style>
+<aside>
+  <div class="card">
+    <h2>Add a cat</h2>
+    <label for="botName">Cat name</label>
+    <input id="botName" maxlength="16" placeholder="e.g. Kopi">
+    <label for="botStrat">Cat, weapon and strategy, in plain English</label>
+    <textarea id="botStrat" maxlength="300" placeholder="e.g. A sneaky calico with a water pistol. Dodge attacks, chase the weakest and run away below 30% health."></textarea>
+    <p class="tip">Cats: tabby, Siamese, Maine Coon, Persian, Bengal, Sphynx, tuxedo, black, calico, Ragdoll, Scottish Fold. Weapons: laser pointer, yarn, claws, fish, hairballs, water pistol.</p>
+    <button id="addBtn">Add cat to arena</button>
+    <p id="addMsg" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <h2>Roster</h2>
+    <ul id="roster"></ul>
+  </div>
+  <div class="card">
+    <h2>Commentary</h2>
+    <ul id="feed" aria-live="polite"></ul>
+  </div>
+</aside>
+</main>
+
+<style>
+.real{max-width:1240px;margin:0 auto;padding:8px 16px 40px}
+.real h2{font-size:24px;margin-bottom:8px}
+.note{color:var(--mute);font-size:15px;margin:6px 0 12px}
+.scroll{overflow-x:auto}
+.facts{width:100%;border-collapse:collapse;font-size:15px}
+.facts th{text-align:left;color:var(--gold);padding:8px 12px 8px 0;border-bottom:2px solid var(--line)}
+.facts td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mute)}
+.facts td:first-child{font-weight:900;color:var(--ink);white-space:nowrap}
+.live{font-weight:900;white-space:nowrap}.live.on{color:#7fe0a0}.live.off{color:#ffb3a1}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.row{border-top:4px solid var(--acc);padding-top:10px}
+.row b{display:block;font-size:17px}
+.row span{color:var(--mute);font-size:15px}
+</style>
+<section class="real">
+  <h2>What’s live right now</h2>
+  <p class="note">This table updates itself from the game server, so it always shows what is really connected.</p>
+  <div class="scroll"><table class="facts" id="facts"></table></div>
+  <p class="note">The five starter cats use the built-in bot, not Qwen, so the arena is never empty. Every cat added during play goes through Qwen when it is live.</p>
+</section>
+<style>
+#joinBox{position:fixed;inset:0;background:rgba(10,39,34,.85);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#joinBox.on{display:flex}
+#joinCard{background:var(--ink);color:#10221f;border-radius:20px;padding:28px;max-width:420px;width:100%;text-align:center}
+#joinCard h2{font-size:28px;margin-bottom:12px}
+#qr{display:flex;justify-content:center;margin:12px 0}
+#qr img,#qr svg{width:260px;height:260px}
+#joinUrl{font-weight:900;overflow-wrap:anywhere;font-size:18px}
+#joinNote{font-size:15px;color:#4a5a55;margin:10px 0 16px}
+#joinClose{background:#ff5a36;color:#fff}
+</style>
+<div id="joinBox" role="dialog" aria-modal="true" aria-labelledby="joinTitle"><div id="joinCard">
+  <h2 id="joinTitle">Add your cat!</h2>
+  <div id="qr"></div>
+  <p id="joinUrl"></p>
+  <p id="joinNote"></p>
+  <button id="joinClose">Close</button>
+</div></div>
+<script src="/qrcode.js"></script>
+
+<script>
+{
+const W=900,H=560,CX=450,CY=280;
+const cv=document.getElementById('arena'),ctx=cv.getContext('2d');ctx.scale(2,2);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PILLARS=[{x:260,y:390,r:36},{x:640,y:170,r:36},{x:450,y:470,r:24},{x:450,y:90,r:24}];
+const WEAPON={laser:{name:'Laser pointer',bs:12,life:60},yarn:{name:'Yarn ball',bs:5.5,life:150},claws:{name:'Claws',bs:9,life:8},fish:{name:'Flying fish',bs:7.5,life:110},hairball:{name:'Hairballs',bs:6.5,life:110},water:{name:'Water pistol',bs:8,life:40}};
+const WIDS=['laser','yarn','claws','fish','hairball','water'];
+const hyp=Math.hypot;
+const G={t:0,zoneR:600,bots:[],bullets:[],packs:[],parts:[],running:false,over:false,winner:null};
+const CATS={
+  tabby:{name:'Orange tabby',fur:'#f08a24',alt:'#b8561a',eye:'#7bbf3a',look:'stripes'},
+  siamese:{name:'Siamese',fur:'#f1e3c8',alt:'#5a3d2b',eye:'#3aa0e8',look:'points'},
+  mainecoon:{name:'Maine Coon',fur:'#8a5a35',alt:'#4e3220',eye:'#e2b13c',look:'tufts',big:1.2},
+  persian:{name:'Persian',fur:'#f6f1ea',alt:'#d9cfc2',eye:'#e98a2a',look:'fluff',big:1.15},
+  bengal:{name:'Bengal',fur:'#d9a441',alt:'#5b3a1a',eye:'#7bbf3a',look:'spots'},
+  sphynx:{name:'Sphynx',fur:'#e9b8a8',alt:'#c98d7e',eye:'#3aa0e8',look:'bald'},
+  tuxedo:{name:'Tuxedo',fur:'#26221f',alt:'#ffffff',eye:'#e2b13c',look:'tux'},
+  black:{name:'Black cat',fur:'#26221f',alt:'#3b3531',eye:'#f2d43a',look:'plain'},
+  calico:{name:'Calico',fur:'#fbf6ee',alt:'#f08a24',eye:'#7bbf3a',look:'calico'},
+  ragdoll:{name:'Ragdoll',fur:'#f4ede2',alt:'#8b8b9a',eye:'#3a7ee8',look:'points'},
+  fold:{name:'Scottish Fold',fur:'#9aa1a8',alt:'#6c737a',eye:'#e98a2a',look:'fold'}
+};
+
+/* ---- drawing ---- */
+function drawCourt(){
+  ctx.fillStyle='#e3bf80';ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=.18;ctx.strokeStyle='#8a5a2b';ctx.lineWidth=1;
+  for(let y=0;y<H;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=4;
+  ctx.strokeRect(10,10,W-20,H-20);
+  ctx.beginPath();ctx.moveTo(CX,10);ctx.lineTo(CX,H-10);ctx.stroke();
+  ctx.beginPath();ctx.arc(CX,CY,70,0,6.28);ctx.stroke();
+  ctx.strokeStyle='#ff5a36';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(10,CY,110,-1.57,1.57);ctx.stroke();
+  ctx.beginPath();ctx.arc(W-10,CY,110,1.57,4.71);ctx.stroke();
+}
+function drawZone(){
+  if(G.zoneR>=600)return;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(CX,CY,G.zoneR,0,6.28,true);
+  ctx.fillStyle='rgba(200,40,30,.28)';ctx.fill();ctx.restore();
+  ctx.strokeStyle='#c8281e';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(CX,CY,G.zoneR,0,6.28);ctx.stroke();ctx.setLineDash([]);
+}
+function drawCat(b){
+  if(!b.alive)return;
+  const C=CATS[b.p.cat],k=C.big||1,L=C.look,ink='#2b1d14';
+  const face=Math.cos(b.ang)>=0?1:-1;
+  const circ=(x,y,r,f)=>{ctx.beginPath();ctx.arc(x,y,r,0,6.28);ctx.fillStyle=f;ctx.fill()};
+  ctx.save();ctx.translate(b.x,b.y);ctx.scale(k,k);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(1,17,15,5,0,0,6.28);ctx.fill();
+  // tail
+  const wag=Math.sin(G.t/8+b.id)*4;
+  ctx.strokeStyle=ink;ctx.lineWidth=8;ctx.lineCap='round';
+  const tail=()=>{ctx.beginPath();ctx.moveTo(-face*9,12);ctx.quadraticCurveTo(-face*24,10,-face*20+wag,-6);ctx.stroke()};
+  tail();ctx.strokeStyle=L==='points'?C.alt:C.fur;ctx.lineWidth=5;tail();
+  if(L==='fluff'){for(let i=0;i<12;i++){const a=i/12*6.28;circ(Math.cos(a)*13,-6+Math.sin(a)*13,5,C.alt);circ(Math.cos(a)*12,9+Math.sin(a)*9,5,C.alt)}}
+  // body
+  ctx.fillStyle=C.fur;ctx.strokeStyle=ink;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(0,9,13,10,0,0,6.28);ctx.fill();ctx.stroke();
+  if(L==='tux'){ctx.fillStyle=C.alt;ctx.beginPath();ctx.ellipse(0,11,6,7,0,0,6.28);ctx.fill();circ(-6,18,3,C.alt);circ(6,18,3,C.alt)}
+  if(L==='spots'){[[-7,8],[6,6],[2,13],[-3,15],[8,12]].forEach(([x,y])=>circ(x,y,1.8,C.alt))}
+  if(L==='stripes'){ctx.strokeStyle=C.alt;ctx.lineWidth=2;[-6,0,6].forEach(x=>{ctx.beginPath();ctx.moveTo(x,3);ctx.lineTo(x+1,9);ctx.stroke()})}
+  if(L==='calico'){circ(-6,8,4.5,'#f08a24');circ(6,13,4,'#26221f')}
+  const weapon=()=>{
+  ctx.save();ctx.translate(0,6);ctx.rotate(b.ang);
+  const w=b.p.weapon;
+  if(w==='laser'){ctx.fillStyle='#8a8f96';ctx.fillRect(9,-2.5,14,5);ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.strokeRect(9,-2.5,14,5);circ(24,0,2.5,'#ff2a2a')}
+  if(w==='yarn'){circ(18,0,6.5,b.color);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(18,0,4,.5,3.5);ctx.stroke();ctx.beginPath();ctx.arc(16,2,6,4,5.5);ctx.stroke()}
+  if(w==='claws'){circ(15,0,5,C.fur);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;[-3,0,3].forEach(y=>{ctx.beginPath();ctx.moveTo(19,y);ctx.lineTo(24,y*1.4);ctx.stroke()})}
+  if(w==='fish'){ctx.fillStyle='#8fb6c9';ctx.strokeStyle=ink;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(19,0,7,3.5,0,0,6.28);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(8,-4);ctx.lineTo(8,4);ctx.closePath();ctx.fill();ctx.stroke()}
+  if(w==='hairball'){circ(17,0,5,'#7a6a3a');circ(15.5,-1.5,1.8,'#9c8a52')}
+  if(w==='water'){ctx.fillStyle='#ff7a1a';ctx.fillRect(9,-3,12,6);ctx.fillRect(10,2,4,6);circ(15,-4,3.5,'#4fb3e8');ctx.fillStyle='#ff7a1a';ctx.fillRect(21,-1.5,4,3)}
+  ctx.restore();
+  };
+  const behind=Math.sin(b.ang)<-.25;
+  if(behind)weapon();
+  // ears
+  const ear=(sx)=>{
+    ctx.fillStyle=L==='points'?C.alt:C.fur;ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
+    if(L==='fold'){ctx.ellipse(sx*7,-15,5,3.5,sx*.5,0,6.28)}
+    else{const h=L==='bald'?17:13,w=L==='bald'?7:6;ctx.moveTo(sx*3,-14);ctx.lineTo(sx*(4+w),-6-h);ctx.lineTo(sx*12,-9)}
+    ctx.closePath();ctx.fill();ctx.stroke();
+    if(L!=='fold'){ctx.fillStyle='#f4a7a3';ctx.beginPath();ctx.moveTo(sx*5,-13);ctx.lineTo(sx*(4+(L==='bald'?7:6)*.8),-6-(L==='bald'?13:9));ctx.lineTo(sx*10,-10);ctx.closePath();ctx.fill()}
+    if(L==='tufts'){ctx.strokeStyle=C.alt;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx*(4+6),-19);ctx.lineTo(sx*(4+6),-25);ctx.stroke()}
+  };
+  ear(-1);ear(1);
+  // head
+  ctx.fillStyle=C.fur;ctx.strokeStyle=ink;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(0,-6,13,11.5,0,0,6.28);ctx.fill();ctx.stroke();
+  if(L==='points'){ctx.fillStyle=C.alt;ctx.beginPath();ctx.ellipse(0,-2,6.5,5.5,0,0,6.28);ctx.fill()}
+  if(L==='tux'){ctx.fillStyle=C.alt;ctx.beginPath();ctx.ellipse(0,-1,6,4.5,0,0,6.28);ctx.fill()}
+  if(L==='calico'){circ(-6,-10,4.5,'#26221f');circ(7,-9,4,'#f08a24')}
+  if(L==='stripes'||L==='tufts'){ctx.strokeStyle=C.alt;ctx.lineWidth=1.8;[-3,0,3].forEach(x=>{ctx.beginPath();ctx.moveTo(x,-16);ctx.lineTo(x,-12);ctx.stroke()})}
+  if(L==='spots'){circ(-5,-13,1.5,C.alt);circ(4,-14,1.5,C.alt);circ(0,-11,1.3,C.alt)}
+  if(L==='bald'){ctx.strokeStyle=C.alt;ctx.lineWidth=1.2;[-14,-12].forEach(y=>{ctx.beginPath();ctx.moveTo(-4,y);ctx.quadraticCurveTo(0,y-1.5,4,y);ctx.stroke()})}
+  // eyes look where the cat aims
+  const ex=Math.cos(b.ang)*1.6,ey=Math.sin(b.ang)*1.3;
+  for(const sx of[-1,1]){circ(sx*5,-7,3.6,'#fff');circ(sx*5+ex,-7+ey,2.6,C.eye);ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(sx*5+ex,-7+ey,.9,2.2,0,0,6.28);ctx.fill()}
+  ctx.fillStyle='#e0457b';ctx.beginPath();ctx.moveTo(-2,-2.5);ctx.lineTo(2,-2.5);ctx.lineTo(0,-.5);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=L==='tux'||L==='black'?'#ddd':ink;ctx.lineWidth=.8;
+  for(const sx of[-1,1])for(const dy of[-1,1.2]){ctx.beginPath();ctx.moveTo(sx*4,-1);ctx.lineTo(sx*15,-1+dy*2.5);ctx.stroke()}
+  // collar in the player's colour
+  ctx.strokeStyle=b.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-6,11.5,.55,2.6);ctx.stroke();
+  circ(0,5.8,2,'#f2b705');
+  if(b.hit>0){ctx.globalAlpha=.55;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-6,13,11.5,0,0,6.28);ctx.ellipse(0,9,13,10,0,0,6.28);ctx.fill();ctx.globalAlpha=1}
+  if(!behind)weapon();
+  if(b.human){ctx.fillStyle='#f2b705';ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-22);ctx.lineTo(-8,-31);ctx.lineTo(-4,-27);ctx.lineTo(0,-33);ctx.lineTo(4,-27);ctx.lineTo(8,-31);ctx.lineTo(8,-22);ctx.closePath();ctx.fill();ctx.stroke()}
+  ctx.restore();
+  if(b.hit>0)b.hit--;
+  const bw=36,by=b.y+21*k;ctx.fillStyle=ink;ctx.fillRect(b.x-bw/2-1,by,bw+2,7);
+  const f=Math.max(0,b.hp/b.max);ctx.fillStyle=f>.5?'#2e9e4f':f>.25?'#f2b705':'#c8281e';ctx.fillRect(b.x-bw/2,by+1,bw*f,5);
+  ctx.font='900 12px Nunito, sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.85)';
+  const ny=b.y-(b.human?36:27)*k;ctx.strokeText(b.name,b.x,ny);ctx.fillStyle=ink;ctx.fillText(b.name,b.x,ny);
+}
+function drawShot(s){
+  const ink='#2b1d14',ang=Math.atan2(s.vy,s.vx);
+  ctx.save();ctx.translate(s.x,s.y);
+  if(s.w==='laser'){ctx.strokeStyle='rgba(255,42,42,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-s.vx*2.5,-s.vy*2.5);ctx.lineTo(0,0);ctx.stroke();ctx.fillStyle='#ff2a2a';ctx.beginPath();ctx.arc(0,0,3.5,0,6.28);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,1.3,0,6.28);ctx.fill()}
+  else if(s.w==='yarn'){ctx.rotate(s.life/6);ctx.fillStyle=s.c;ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,7,0,6.28);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,4.5,.4,3.4);ctx.stroke();ctx.beginPath();ctx.arc(-2,2,6.5,4,5.6);ctx.stroke();ctx.strokeStyle=s.c;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(6,3);ctx.quadraticCurveTo(12,8,9,13);ctx.stroke()}
+  else if(s.w==='claws'){ctx.rotate(ang);ctx.globalAlpha=Math.max(0,s.life/s.max);ctx.strokeStyle='#fff';ctx.lineWidth=2.5;[-6,0,6].forEach(y=>{ctx.beginPath();ctx.arc(-6,y,9,-.9,.9);ctx.stroke()});ctx.globalAlpha=1}
+  else if(s.w==='fish'){ctx.rotate(ang);ctx.fillStyle='#8fb6c9';ctx.strokeStyle=ink;ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(0,0,8,4,0,0,6.28);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-12,-5);ctx.lineTo(-12,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=ink;ctx.beginPath();ctx.arc(4.5,-1,1,0,6.28);ctx.fill()}
+  else if(s.w==='hairball'){ctx.rotate(s.life/5);ctx.fillStyle='#7a6a3a';ctx.strokeStyle=ink;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,5.5,0,6.28);ctx.fill();ctx.stroke();ctx.strokeStyle='#a8955a';ctx.beginPath();ctx.moveTo(-3,-1);ctx.quadraticCurveTo(0,-4,3,0);ctx.stroke()}
+  else{ctx.fillStyle='#4fb3e8';ctx.beginPath();ctx.arc(0,0,3.5,0,6.28);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1,-1,1,0,6.28);ctx.fill()}
+  ctx.restore();
+}
+
+let statusCache=null,roster=[],showCode=new Set(),voice=false,crewAfter=0,seenMatch=0,playing=null,busy=false;
+
+/* ---- server calls ---- */
+async function api(path,opt){
+  const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));
+  return j;
+}
+async function poll(){
+  try{
+    const s=await api('/api/state?crew_after='+crewAfter);
+    busy=s.busy;
+    const sig=JSON.stringify(s.cats.map(c=>[c.id,c.wins]));
+    if(sig!==poll.sig){poll.sig=sig;roster=s.cats;renderRoster();if(!playing)placeIdle()}
+    for(const m of s.crew){crewAfter=Math.max(crewAfter,m.id);say('crew',m.text,false,'Alook · '+m.who)}
+    if(s.match_id>seenMatch&&!playing){if(seenMatch===0){seenMatch=s.match_id}else{seenMatch=s.match_id;play(await api('/api/match/latest'))}}
+    if(!playing)$('info').textContent=busy?'Simulating in Daytona…':`Round ${s.round} · ready`;
+    $('startBtn').disabled=busy||!!playing;
+  }catch(e){$('info').textContent='Server not reachable'}
+}
+async function loadStatus(){
+  try{
+    const s=await api('/api/status');
+    const p=[['Qwen Cloud',s.qwen.live,s.qwen.live?s.qwen.model:'off: built-in bot writer'],
+      ['Daytona',s.daytona.live,s.daytona.hosted?'hosting + running code':s.daytona.live?'running the code':'off: local process'],
+      ['Nosana',s.nosana.live,s.nosana.live?s.nosana.model:'off: built-in lines'],
+      ['Alook',s.alook.webhook||s.alook.crew_messages>0,s.alook.webhook?'webhook set':s.alook.crew_messages?'crew posting':'waiting for crew']];
+    $('pills').innerHTML=p.map(([n,on,t])=>`<span class="pill${on?' on':''}">${esc(n)}: ${esc(t)}</span>`).join('');
+    statusCache=s;
+    const rows=[
+      ['Game server',true,'Running','Serves this page'+(s.daytona.hosted?' from a Daytona sandbox':' from the presenter’s laptop')+'.','—'],
+      ['Qwen Cloud',s.qwen.live,s.qwen.live?'Live: '+s.qwen.model:'Off','Writes each new cat’s breed, weapon and Python code.','Built-in bot made from keywords'],
+      ['Daytona',s.daytona.live,s.daytona.live?'Live':'Off','Tests each new cat’s code and simulates every match in a sandbox.','Matches run on the laptop instead'],
+      ['Nosana',s.nosana.live,s.nosana.live?'Live: '+s.nosana.model:'Off','An open model writes the commentary text. Your browser’s voice reads it out.','Built-in commentary lines'],
+      ['Alook',s.alook.webhook||s.alook.crew_messages>0,s.alook.crew_messages?'Live: '+s.alook.crew_messages+' verdicts so far':s.alook.webhook?'Webhook set, waiting':'Off','Ref and Analyst agents review each match and post verdicts after the round.','The game plays on without them']];
+    $('facts').innerHTML='<tr><th>Part</th><th>Status</th><th>What it does</th><th>If it fails</th></tr>'+rows.map(([n,on,st,what,fb])=>`<tr><td>${esc(n)}</td><td class="live ${on?'on':'off'}">${esc(st)}</td><td>${esc(what)}</td><td>${esc(fb)}</td></tr>`).join('');
+  }catch(e){}
+}
+
+/* ---- roster ---- */
+function renderRoster(){
+  $('roster').innerHTML=roster.map(b=>`<li>
+    <div class="rtop"><span class="dot" style="background:${esc(b.color)}"></span><span class="rname">${esc(b.name)}</span><span class="wins">${b.wins} win${b.wins===1?'':'s'}</span></div>
+    <div style="font-size:14px;color:var(--mute);margin-top:4px">"${esc(b.prompt)}"</div>
+    <div class="chips"><span class="chip cat">${esc(CATS[b.cat].name)}</span><span class="chip cat">${esc(WEAPON[b.weapon].name)}</span>${b.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}${(b.ignored||[]).map(t=>`<span class="chip bad">Ignored: ${esc(t)}</span>`).join('')}</div>
+    <div class="chips"><span class="chip">${b.source==='qwen'?'Code by Qwen':b.source==='sample'?'Sample cat':'Built-in bot (Qwen not used)'}</span>${b.source==='sample'?'':b.tryout&&b.tryout.ok?`<span class="chip ok">Daytona tryout: passed ${b.tryout.tests} test turns</span>`:`<span class="chip bad">Failed tryout: built-in bot used</span>`}</div>
+    <div class="ract"><button data-code="${b.id}">${showCode.has(b.id)?'Hide code':'Code'}</button><button data-del="${b.id}">Remove</button></div>
+    ${showCode.has(b.id)?`<pre>${esc(b.code)}</pre>`:''}
+  </li>`).join('');
+}
+$('roster').addEventListener('click',async e=>{
+  const c=e.target.dataset.code,d=e.target.dataset.del;
+  if(c){const id=+c;showCode.has(id)?showCode.delete(id):showCode.add(id);renderRoster()}
+  if(d){try{await api('/api/cats/'+d,{method:'DELETE'});poll()}catch(err){say('ref',err.message)}}
+});
+$('addBtn').addEventListener('click',async()=>{
+  const prompt=$('botStrat').value.trim(),name=$('botName').value.trim();
+  if(!prompt){$('botStrat').focus();return}
+  $('addBtn').disabled=true;$('addMsg').textContent='Qwen is writing your cat’s code, then Daytona gives it a tryout…';
+  try{
+    const c=await api('/api/cats',{method:'POST',body:JSON.stringify({name,prompt})});
+    $('addMsg').textContent=`${c.name} joined as a ${CATS[c.cat].name} with the ${WEAPON[c.weapon].name.toLowerCase()}.`;
+    showCode.add(c.id);$('botName').value='';$('botStrat').value='';
+    if(c.ignored&&c.ignored.length)say('ref',`${c.name} asked for "${c.ignored.join('", "')}". Not allowed, so it's ignored.`,true);
+    poll.sig='';await poll();
+  }catch(err){$('addMsg').textContent=err.message}
+  $('addBtn').disabled=false;
+});
+
+/* ---- join by QR ---- */
+$('joinBtn').addEventListener('click',()=>{
+  const j=statusCache&&statusCache.join||{url:location.origin,kind:'local'};
+  const url=location.hostname==='localhost'||location.hostname==='127.0.0.1'?j.url:location.origin;
+  $('joinUrl').textContent=url;
+  $('joinNote').textContent=j.kind==='public'||!/^http:\/\/(\d|localhost)/.test(url)?'Scan with your phone camera, add a cat, then watch the big screen.':'Phones must be on the same Wi-Fi as this laptop. If it won’t open, the venue Wi-Fi blocks it: use the tunnel in the README.';
+  try{const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){$('qr').textContent='(QR code needs internet to load. Type the address instead.)'}
+  $('joinBox').classList.add('on');$('joinClose').focus();
+});
+$('joinClose').addEventListener('click',()=>$('joinBox').classList.remove('on'));
+$('joinBox').addEventListener('click',e=>{if(e.target.id==='joinBox')$('joinBox').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('joinBox').classList.remove('on')});
+
+/* ---- commentary + voice ---- */
+const NAMES={hype:'Hype',analyst:'Analyst',ref:'Ref',crew:'Alook'};
+function say(who,text,important,label){
+  const li=document.createElement('li');
+  const w=document.createElement('span');w.className='who '+who;w.textContent=(label||NAMES[who])+':';
+  li.append(w,document.createTextNode(text));
+  $('feed').prepend(li);
+  while($('feed').children.length>60)$('feed').lastChild.remove();
+  if(voice&&'speechSynthesis' in window&&who!=='crew'){
+    try{if(speechSynthesis.speaking&&!important)return;if(important)speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);u.rate=who==='hype'?1.2:1.05;u.pitch=who==='hype'?1.2:.9;speechSynthesis.speak(u)}catch(e){}
+  }
+}
+$('voiceBtn').addEventListener('click',()=>{
+  if(!('speechSynthesis' in window)){say('ref','This browser has no built-in voice.');return}
+  voice=!voice;$('voiceBtn').textContent='Voice: '+(voice?'on':'off');$('voiceBtn').setAttribute('aria-pressed',voice);
+  if(voice)say('hype','Mic check! Commentary is live!',true);else try{speechSynthesis.cancel()}catch(e){}
+});
+
+/* ---- matches ---- */
+$('startBtn').addEventListener('click',async()=>{
+  if(roster.length<2){say('ref','Add at least two cats to start a round.');return}
+  $('startBtn').disabled=true;$('info').textContent='Simulating in Daytona…';
+  try{const m=await api('/api/match',{method:'POST'});seenMatch=m.id;play(m)}
+  catch(err){say('ref',err.message);$('startBtn').disabled=false}
+});
+function toBot(c,i){return{id:c.id,name:c.name,color:c.color,p:{cat:c.cat,weapon:c.weapon,build:c.build},x:0,y:0,ang:0,hp:1,max:1,alive:true,hit:0}}
+function placeIdle(){
+  G.bots=roster.map(toBot);G.bullets=[];G.packs=[];G.zoneR=600;
+  const n=G.bots.length;G.bots.forEach((b,i)=>{const a=i/n*6.28-1.57;b.x=CX+Math.cos(a)*230;b.y=CY+Math.sin(a)*190;b.ang=Math.atan2(CY-b.y,CX-b.x)});
+}
+function play(m){
+  const R=m.result;playing={m,R,f:0,acc:0,lines:m.commentary.slice().sort((a,b)=>a.t-b.t),li:0};
+  G.bots=m.cats.map(toBot);R.cats.forEach((s,i)=>{G.bots[i].max=s.max_hp});G.over=false;G.running=true;
+  say('hype',`Round ${m.round}! ${m.cats.length} cats, one winner. Simulated in ${m.ran_in}. Let's GO!`,true);
+}
+function applyFrame(P){
+  const {R}=P,fr=R.frames[Math.min(P.f,R.frames.length-1)],nx=R.frames[Math.min(P.f+1,R.frames.length-1)],k=P.acc;
+  G.zoneR=fr.z+(nx.z-fr.z)*k;G.t=P.f*2;
+  fr.c.forEach((c,i)=>{const b=G.bots[i];
+    if(!c){if(b.alive){b.alive=false;burst(b.x,b.y,b.color,28)}return}
+    const n=nx.c[i]||c;
+    if(c[2]<b.hp-.5&&b.alive)b.hit=6;
+    b.x=c[0]+(n[0]-c[0])*k;b.y=c[1]+(n[1]-c[1])*k;b.hp=c[2];b.ang=c[3]/100;b.alive=true});
+  G.bullets=fr.b.map(s=>{const w=WIDS[s[2]],a=s[3]/100,bs=WEAPON[w].bs;return{x:s[0]+Math.cos(a)*bs*2*k,y:s[1]+Math.sin(a)*bs*2*k,vx:Math.cos(a)*bs,vy:Math.sin(a)*bs,w,life:s[4],max:WEAPON[w].life,c:'#3d5afe',r:3,dmg:10}});
+  G.packs=fr.p.map(p=>({x:p[0],y:p[1]}));
+}
+function step(dt){
+  const P=playing;if(!P)return;
+  P.acc+=dt*P.R.fps;while(P.acc>=1){P.acc-=1;P.f++}
+  while(P.li<P.lines.length&&P.lines[P.li].t<=P.f*2){const l=P.lines[P.li++];say(l.who,l.text,l.who!=='ref'&&/WIN|FIRST|Final/i.test(l.text)||l.who==='analyst')}
+  if(P.f>=P.R.frames.length-1){
+    applyFrame({...P,f:P.R.frames.length-1,acc:0});
+    while(P.li<P.lines.length){const l=P.lines[P.li++];setTimeout(()=>say(l.who,l.text,l.who==='analyst'),800)}
+    const w=G.bots.find(b=>b.id===P.m.winner);G.winner=w;G.over=true;G.running=false;playing=null;poll.sig='';poll();return}
+  applyFrame(P);
+}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*3;G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:30+Math.random()*20,c})}}
+function draw(){
+  drawCourt();
+  for(const k of G.packs){ctx.fillStyle='#c9ced3';ctx.strokeStyle='#2b1d14';ctx.lineWidth=2;ctx.beginPath();ctx.arc(k.x,k.y,12,0,6.28);ctx.fill();ctx.stroke();ctx.strokeStyle='#8a9096';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(k.x,k.y,9,0,6.28);ctx.stroke();ctx.fillStyle='#3d5afe';ctx.beginPath();ctx.ellipse(k.x,k.y,5,2.5,0,0,6.28);ctx.fill();ctx.beginPath();ctx.moveTo(k.x-4,k.y);ctx.lineTo(k.x-8,k.y-3);ctx.lineTo(k.x-8,k.y+3);ctx.closePath();ctx.fill()}
+  for(const p of PILLARS){ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(p.x+4,p.y+6,p.r,p.r*.9,0,0,6.28);ctx.fill();ctx.fillStyle='#1f8a8a';ctx.strokeStyle='#2b1d14';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill();ctx.stroke();ctx.fillStyle='#d8b57a';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.55,0,6.28);ctx.fill();ctx.stroke();ctx.strokeStyle='#a9844c';ctx.lineWidth=1.5;for(let i=1;i<4;i++){ctx.beginPath();ctx.arc(p.x,p.y,p.r*.55*i/4,0,6.28);ctx.stroke()}}
+  drawZone();
+  for(const s of G.bullets)drawShot(s);
+  for(const b of G.bots)drawCat(b);
+  for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.93;p.vy*=.93;p.life--;ctx.globalAlpha=Math.max(0,p.life/50);ctx.fillStyle=p.c;ctx.fillRect(p.x-2,p.y-2,4,4);if(p.life<=0)G.parts.splice(i,1)}
+  ctx.globalAlpha=1;
+  if(!G.running){
+    ctx.fillStyle='rgba(43,29,20,.72)';ctx.fillRect(0,H/2-56,W,112);
+    ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='32px Bungee, Impact, sans-serif';
+    ctx.fillText(G.over&&G.winner?`${G.winner.name} wins!`:roster.length<2?'Add two cats to begin':'Ready to rumble',CX,H/2+4);
+    ctx.font='700 16px Nunito, sans-serif';ctx.fillStyle='#f3d9b0';
+    ctx.fillText(busy?'Daytona is simulating the round…':'Press "Start round"',CX,H/2+32);
+  }else if(playing){$('info').textContent=`Round ${playing.m.round} · ${G.bots.filter(b=>b.alive).length} alive · ${Math.max(0,Math.ceil(80-playing.f/playing.R.fps))}s`}
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(playing)step(dt);else G.t++;draw();requestAnimationFrame(loop)}
+poll();loadStatus();setInterval(poll,2000);setInterval(loadStatus,15000);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
